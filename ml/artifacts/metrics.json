@@ -1,0 +1,121 @@
+{
+ "generated_at": "2026-12-29T12:51:26",
+ "train_seconds": 0,
+ "corpus": {
+  "solutions_in_db": 188,
+  "solutions_used": 187,
+  "header_rows_skipped": 1,
+  "csv_rows": 223,
+  "pairs": 1587,
+  "eval_queries": 42,
+  "classes": {
+   "transport": 68,
+   "storage": 4,
+   "handling": 18,
+   "cleaning": 13,
+   "software": 4,
+   "sorting": 9,
+   "inspection": 7,
+   "service": 8,
+   "construction": 4,
+   "maritime": 22,
+   "aviation": 12,
+   "medical": 1,
+   "agriculture": 13,
+   "safety": 4
+  }
+ },
+ "variants": [
+  {
+   "variant": "Текущий матчер платформы (token-overlap)",
+   "acc_at_1": 0.4286,
+   "precision_at_3": 0.3651,
+   "mrr_at_10": 0.5105,
+   "ndcg_at_10": 0.4425,
+   "queries": 42
+  },
+  {
+   "variant": "MiniLM-L12 без дообучения",
+   "acc_at_1": 0.5238,
+   "precision_at_3": 0.4524,
+   "mrr_at_10": 0.6119,
+   "ndcg_at_10": 0.5813,
+   "queries": 42
+  },
+  {
+   "variant": "MiniLM-L12 после доменного дообучения",
+   "acc_at_1": 0.4762,
+   "precision_at_3": 0.5079,
+   "mrr_at_10": 0.6205,
+   "ndcg_at_10": 0.772,
+   "queries": 42
+  },
+  {
+   "variant": "Дообученная модель + обученные веса ранжирования",
+   "acc_at_1": 0.4762,
+   "precision_at_3": 0.5635,
+   "mrr_at_10": 0.63,
+   "ndcg_at_10": 0.7756,
+   "queries": 42
+  },
+  {
+   "variant": "Дообученная модель + ансамбль деревьев (GradientBoosting)",
+   "acc_at_1": 0.7381,
+   "precision_at_3": 0.6825,
+   "mrr_at_10": 0.7845,
+   "ndcg_at_10": 0.8768,
+   "queries": 42
+  }
+ ],
+ "weights": {
+  "version": "robo-fit-2026.12",
+  "trained_at": "2026-12-29T12:51:26",
+  "features": [
+   "sem_tuned",
+   "tok_sim",
+   "fit",
+   "app_match",
+   "econ",
+   "constraints"
+  ],
+  "weights": {
+   "sem_tuned": 5.820802634305234,
+   "tok_sim": -1.2872056505482614,
+   "fit": 1.6401345269191439,
+   "app_match": 0.9891343355135107,
+   "econ": -0.5786701194092196,
+   "constraints": 0.003565520661833004
+  },
+  "intercept": -4.344641362685009,
+  "importances": {
+   "sem_tuned": 0.5698071010565613,
+   "tok_sim": 0.0927373138660139,
+   "fit": 0.1327157274754877,
+   "app_match": 0.03466326380215539,
+   "econ": 0.17007659379978174,
+   "constraints": 0.0
+  },
+  "baseline_weights": {
+   "econ": 0.35,
+   "constraints": 0.3,
+   "text": 0.2,
+   "fit": 0.15
+  },
+  "oof_auc": 0.6837,
+  "note": "линейная модель: score = sigmoid(w·x + b); применяется в server/services/ai-recommender.js",
+  "gbm_available": true,
+  "gbm_features": [
+   "sem_tuned",
+   "tok_sim",
+   "fit",
+   "app_match",
+   "econ",
+   "constraints"
+  ]
+ },
+ "labels": {
+  "positive_pairs": 1218,
+  "total_pairs": 3724,
+  "share": 0.3271
+ }
+}

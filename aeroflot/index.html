@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Демонстрационный стенд: экспресс-оценка роботизации аэропорта — подбор решений и расчёт экономической целесообразности" />
+  <title>Экспресс-оценка роботизации аэропорта</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='11' fill='%2300A3E0'/%3E%3Cpath d='M11 31.5 L24 11 L37 31.5' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M11 37 L37 37' stroke='%230C2340' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- 1. Шапка -->
+  <header class="topbar">
+    <div class="topbar__inner">
+      <div class="brand">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="46" height="46" focusable="false">
+            <rect x="1" y="1" width="46" height="46" rx="11" fill="#00A3E0" />
+            <path d="M11 31.5 L24 11 L37 31.5" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M11 37 L37 37" stroke="#0C2340" stroke-width="3.4" stroke-linecap="round" />
+          </svg>
+        </span>
+        <span class="brand__text">
+          <span class="brand__title">Экспресс-оценка роботизации аэропорта</span>
+          <span class="brand__sub">Платформа подбора решений и расчёт экономической целесообразности</span>
+        </span>
+      </div>
+      <span class="brand__badge">Демонстрационный стенд</span>
+    </div>
+  </header>
+
+  <main class="page">
+    <!-- 2. Пресеты сценариев -->
+    <section class="panel" id="presetsPanel" aria-labelledby="presetsTitle">
+      <div class="panel__head">
+        <h2 class="panel__title" id="presetsTitle">Сценарий объекта</h2>
+        <p class="panel__hint">Выберите типовой объект — параметры подставятся автоматически</p>
+      </div>
+      <div class="presets" id="presetsGrid"></div>
+      <dl class="params" id="paramsSummary"></dl>
+    </section>
+
+    <!-- 3. Подбор решений -->
+    <section class="panel" id="solutionsPanel" aria-labelledby="solutionsTitle">
+      <div class="panel__head">
+        <h2 class="panel__title" id="solutionsTitle">Подбор решений</h2>
+        <p class="panel__hint">Опишите задачу — платформа подберёт подходящие решения из каталога</p>
+      </div>
+
+      <form class="search" id="searchForm" autocomplete="off">
+        <label class="search__field" for="queryInput">
+          <span class="search__label">Задача</span>
+          <input class="search__input" id="queryInput" type="search" name="query"
+                 placeholder="Например: перевозка багажа" value="багажная обработка" />
+        </label>
+        <button class="btn btn--primary" id="searchBtn" type="submit">Подобрать решения</button>
+      </form>
+
+      <div class="chips" id="queryChips" aria-label="Примеры запросов"></div>
+
+      <div class="status" id="solutionsStatus" role="status" aria-live="polite"></div>
+      <div class="cards" id="solutionCards"></div>
+    </section>
+
+    <!-- 4. Экономика -->
+    <section class="panel" id="economyPanel" aria-labelledby="economyTitle">
+      <div class="panel__head">
+        <h2 class="panel__title" id="economyTitle">Экономика</h2>
+        <p class="panel__hint">Сценарии по выбранным решениям: без роботизации, покупка, RaaS, кредит</p>
+      </div>
+
+      <div class="status" id="economyStatus" role="status" aria-live="polite"></div>
+      <div class="table-wrap" id="scenarioTableWrap"></div>
+      <div class="effect" id="effectBlock"></div>
+    </section>
+
+    <!-- 5. Экспорт -->
+    <section class="panel" id="exportPanel" aria-labelledby="exportTitle">
+      <div class="panel__head">
+        <h2 class="panel__title" id="exportTitle">Экспорт</h2>
+        <p class="panel__hint">Отчёт формируется по первому выбранному решению</p>
+      </div>
+      <div class="export" id="exportActions"></div>
+      <p class="note" id="exportNote"></p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Демонстрационный стенд платформы подбора роботизированных решений. Расчёты носят предварительный характер и требуют проверки на объекте.</p>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

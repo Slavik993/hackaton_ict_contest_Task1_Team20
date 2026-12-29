@@ -1,6 +1,33 @@
+const fs = require('fs');
+const path = require('path');
 const { getDb } = require('../db');
 const { calcScenario } = require('./calculation');
 const { estimateServiceCostPerMonth } = require('../../shared/calc-core');
+const mlClient = require('./ml-client');
+
+const WEIGHTS_PATH = path.join(__dirname, '..', '..', 'ml', 'artifacts', 'weights.json');
+
+let weightsCache = { data: null, mtimeMs: 0 };
+
+/**
+ * Обученные веса ранжирования (ml/artifacts/weights.json).
+ * Если файла нет — платформа работает на базовой эвристике.
+ */
+function loadWeights() {
+  try {
+    if (!fs.existsSync(WEIGHTS_PATH)) return null;
+    const stat = fs.statSync(WEIGHTS_PATH);
+    if (stat.mtimeMs !== weightsCache.mtimeMs) {
+      weightsCache = {
+        data: JSON.parse(fs.readFileSync(WEIGHTS_PATH, 'utf8')),
+        mtimeMs: stat.mtimeMs,
+      };
+    }
+    return weightsCache.data;
+  } catch (e) {
+    return null;
+  }
+}
 
 function buildSolutionFeatures(solution) {
   const m = solution.metrics || {};
@@ -15,15 +42,22 @@ function buildSolutionFeatures(solution) {
   };
 }
 
+/**
+ * Параметры объекта приводятся к внутренним именам.
+ * В БД параметры хранятся в snake_case (corridor_width, power_capacity,
+ * capex_budget), а расчётные функции ожидают camelCase — без сопоставления
+ * проверки ограничений для аэропортов и терминалов не срабатывали.
+ */
 function buildObjectFeatures(params = {}) {
+  const budgetMillions = params.capex_budget ?? params.capexBudget;
   return {
     area: Number(params.area) || 0,
     operations: Number(params.operations) || 0,
     staff: Number(params.staff) || 0,
-    corridorWidth: Number(params.corridorWidth) || 2.5,
-    floorFlatness: Number(params.floorFlatness) || 5,
-    powerAvailable: Number(params.powerAvailable) || 50,
-    budget: Number(params.budget) || Infinity,
+    corridorWidth: Number(params.corridorWidth ?? params.corridor_width) || 2.5,
+    floorFlatness: Number(params.floorFlatness ?? params.floor_flatness) || 5,
+    powerAvailable: Number(params.powerAvailable ?? params.power_capacity) || 50,
+    budget: budgetMillions ? Number(budgetMillions) * 1e6 : Infinity,
   };
 }
 
@@ -162,13 +196,28 @@ function dbRowToSolution(row) {
   };
 }
 
-function rankSolutions(params, solutions, query = '') {
-  const ranked = solutions.map((solution) => {
+function sigmoid(x) {
+  if (x >= 0) return 1 / (1 + Math.exp(-x));
+  const e = Math.exp(x);
+  return e / (1 + e);
+}
+
+/**
+ * Ранжирование решений.
+ * @param {object} params        параметры объекта
+ * @param {Array}  solutions     решения
+ * @param {string} query         свободный запрос пользователя
+ * @param {object} semantic      { scores: {id: score} } семантика от ML-сервиса
+ * @param {string} objectTypeId  тип объекта (для признака применимости)
+ * @param {object} weights       обученные веса (или null -> базовая эвристика)
+ */
+async function rankSolutions(params, solutions, query = '', semantic = null, objectTypeId = '', weights = null) {
+  const candidates = solutions.map((solution) => {
     const constraints = constraintCheck(params, solution);
     if (!constraints.ok) {
       return {
-        ...solution,
-        aiScore: 0,
+        solution,
+        blocked: true,
         explanation: constraints.reasons.join(', ') || 'Не подходит по ограничениям',
       };
     }
@@ -179,22 +228,97 @@ function rankSolutions(params, solutions, query = '') {
       `${solution.description || ''} ${solution.features || ''}`,
       query
     );
+    const semanticScore = semantic && semantic.scores ? Number(semantic.scores[solution.id] || 0) : 0;
+    const appMatch = objectTypeId && Array.isArray(solution.applicableTo)
+      ? (solution.applicableTo.includes(objectTypeId) ? 1 : 0)
+      : 0;
 
-    const score =
-      0.35 * econ +
-      0.30 * constraints.score +
-      0.20 * textScore +
-      0.15 * (solFeatures.fit / 100);
+    return {
+      solution,
+      blocked: false,
+      constraints,
+      solFeatures,
+      econ,
+      textScore,
+      semanticScore,
+      features: {
+        sem_tuned: semanticScore,
+        tok_sim: textScore,
+        fit: solFeatures.fit / 100,
+        app_match: appMatch,
+        econ,
+        constraints: constraints.score,
+      },
+    };
+  });
+
+  const active = candidates.filter((c) => !c.blocked);
+
+  // Оценка ансамблем деревьев, обученным в ML-контуре (если сервис доступен)
+  let gbmById = null;
+  if (active.length > 0 && weights && weights.features && weights.gbm_available !== false) {
+    const matrix = active.map((c) => weights.features.map((f) => Number(c.features[f] || 0)));
+    const gbmScores = await mlClient.scoreFeatures(matrix, weights.features);
+    if (gbmScores && gbmScores.length === active.length) {
+      gbmById = {};
+      active.forEach((c, i) => {
+        gbmById[c.solution.id] = gbmScores[i];
+      });
+    }
+  }
+
+  const ranked = candidates.map((candidate, index) => {
+    if (candidate.blocked) {
+      return {
+        ...candidate.solution,
+        aiScore: 0,
+        scoreMode: 'blocked',
+        explanation: candidate.explanation,
+      };
+    }
+
+    const { solution, constraints, solFeatures, econ, textScore, semanticScore, features } = candidate;
+
+    let score;
+    let scoreMode;
+    if (gbmById && gbmById[solution.id] !== undefined) {
+      // Итог складывается из двух составляющих: ML оценивает смысловое
+      // соответствие задаче, экономика — привлекательность решения.
+      // Без такой смеси в выдачу могли попадать релевантные, но заведомо
+      // неэкономичные решения.
+      score = 0.6 * Math.min(Math.max(gbmById[solution.id], 0), 1) + 0.4 * econ;
+      scoreMode = 'ml-ensemble';
+    } else if (weights && weights.weights && weights.features) {
+      let sum = 0;
+      for (const f of weights.features) {
+        sum += Number(weights.weights[f] || 0) * Number(features[f] || 0);
+      }
+      const mlScore = sigmoid(sum + Number(weights.intercept || 0));
+      score = 0.6 * mlScore + 0.4 * econ;
+      scoreMode = 'ml-linear';
+    } else {
+      score = 0.35 * econ + 0.30 * constraints.score + 0.20 * textScore + 0.15 * (solFeatures.fit / 100);
+      scoreMode = 'baseline';
+    }
 
     const reasons = [];
     if (econ > 0.6) reasons.push('Высокая экономическая эффективность');
     if (constraints.score > 0.8) reasons.push('Хорошо подходит под параметры объекта');
-    if (textScore > 0.4) reasons.push('Совпадение с описанием задачи');
+    if (semanticScore > 0.45) reasons.push('Семантическое совпадение с описанием задачи');
+    else if (textScore > 0.4) reasons.push('Совпадение с описанием задачи');
     if (solFeatures.fit > 70) reasons.push('Высокий рейтинг решения');
 
     return {
       ...solution,
       aiScore: Math.round(score * 1000) / 10,
+      scoreMode,
+      components: {
+        semantic: Math.round(semanticScore * 1000) / 1000,
+        text: Math.round(textScore * 1000) / 1000,
+        econ: Math.round(econ * 1000) / 1000,
+        constraints: Math.round(constraints.score * 1000) / 1000,
+        fit: Math.round(solFeatures.fit * 10) / 10,
+      },
       explanation: reasons.length > 0 ? reasons.join(' • ') : 'Базовое соответствие',
       economicPreview: (() => {
         try {
@@ -211,7 +335,12 @@ function rankSolutions(params, solutions, query = '') {
     .sort((a, b) => b.aiScore - a.aiScore);
 }
 
-function recommend({ objectTypeId, params = {}, query = '', limit = 10 }) {
+/**
+ * Подбор решений для объекта.
+ * Семантическая составляющая подключается, если доступен ML-сервис с
+ * дообученной моделью; иначе используется базовая эвристика платформы.
+ */
+async function recommend({ objectTypeId, params = {}, query = '', limit = 10 }) {
   const db = getDb();
 
   let solutions = db
@@ -227,7 +356,16 @@ function recommend({ objectTypeId, params = {}, query = '', limit = 10 }) {
   }
 
   const converted = solutions.map(dbRowToSolution).filter(Boolean);
-  const ranked = rankSolutions(params, converted, query);
+
+  let semantic = null;
+  if (query && query.trim()) {
+    const ids = converted.map((s) => s.id);
+    const scores = await mlClient.semanticScoresFor(query.trim(), ids);
+    if (scores) semantic = { scores, model: 'ml-service' };
+  }
+
+  const weights = loadWeights();
+  const ranked = await rankSolutions(params, converted, query, semantic, objectTypeId, weights);
 
   return ranked.slice(0, Math.min(limit, 30));
 }
@@ -240,4 +378,5 @@ module.exports = {
   buildSolutionFeatures,
   buildObjectFeatures,
   dbRowToSolution,
+  loadWeights,
 };

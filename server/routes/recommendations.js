@@ -3,7 +3,7 @@ const router = express.Router();
 const { getDb } = require('../db');
 const { recommend } = require('../services/ai-recommender');
 
-router.post('/', (req, res) => {
+router.post('/', async (req, res) => {
   try {
     const { objectTypeId, params = {}, query = '', limit = 10 } = req.body;
 
@@ -11,7 +11,7 @@ router.post('/', (req, res) => {
       return res.status(400).json({ error: 'objectTypeId is required' });
     }
 
-    const recommendations = recommend({
+    const recommendations = await recommend({
       objectTypeId,
       params,
       query,

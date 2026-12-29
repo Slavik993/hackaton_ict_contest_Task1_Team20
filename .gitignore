@@ -12,3 +12,16 @@ tmp_frames/
 # Служебный мусор, случайно скопированный в каталог
 все_скрипты_программы.txt
 Spectral degeneracy*/
+
+# ML-контур: обученная модель и корпус восстанавливаются командой ml/train.py
+ml/models/
+ml/logs/
+ml/artifacts/corpus.json
+ml/artifacts/embeddings.npz
+ml/artifacts/ranker_gbm.joblib
+aeroflot/_shot*.png
+aeroflot/_dl/
+data/_*.txt
+data/_*.json
+
+__pycache__/

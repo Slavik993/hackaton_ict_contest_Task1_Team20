@@ -125,6 +125,15 @@ async function seed() {
   });
   console.log(`Inserted ${inserted} solutions`);
 
+  // Удаляем служебную строку-заголовок, попавшую в каталог при раннем импорте
+  // (первая строка CSV была разобрана как запись решения).
+  const removedPlaceholders = db
+    .prepare(`DELETE FROM solutions WHERE name = 'Название' AND vendor = 'компания'`)
+    .run().changes;
+  if (removedPlaceholders > 0) {
+    console.log(`Removed ${removedPlaceholders} placeholder rows from catalog`);
+  }
+
   try {
     const datasets = await parseDatasets(DATASETS_XLSX);
     const insertParam = db.prepare(`
