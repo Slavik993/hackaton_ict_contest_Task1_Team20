@@ -1,5 +1,5 @@
 /* ============================================================
-   Экспресс-оценка роботизации аэропорта — демонстрационный стенд
+   Экспресс-оценка роботизации операций авиакомпании — демонстрационный стенд
    Vanilla JS, без сборки и внешних зависимостей.
    ============================================================ */
 
@@ -17,13 +17,18 @@
   var NBSP = ' ';
 
   /* ---------- Пресеты сценариев ---------- */
+  /* Объекты выбраны по производственному циклу авиакомпании:
+     обработка багажа и сборка ULD → перронное обслуживание →
+     бортовое питание → склад запасных частей и бортового имущества.
+     Базовые типы объектов платформы: терминал (обработка грузов) и
+     склад (хранение и комплектация). */
 
   var PRESETS = [
     {
-      id: 'baggage-terminal',
-      title: 'Багажная обработка в терминале',
+      id: 'uld-baggage',
+      title: 'Обработка багажа и сборка ULD',
       objectType: 'terminal',
-      query: 'багажная обработка',
+      query: 'сборка контейнеров ULD с багажом и перевозка на посадку',
       params: {
         area: 12000, operations: 520000, staff: 140, salary: 88000, shifts: 3,
         workingDays: 365, electricity: 18, avgWeight: 22, capex_budget: 80,
@@ -31,21 +36,10 @@
       }
     },
     {
-      id: 'terminal-routes',
-      title: 'Терминальные маршруты и перевозка багажа',
-      objectType: 'airport',
-      query: 'перевозка багажа',
-      params: {
-        area: 85000, operations: 1000000, staff: 500, salary: 100000, shifts: 3,
-        workingDays: 365, electricity: 25, avgWeight: 18, capex_budget: 120,
-        payroll_factor: 1.302, payback_horizon: 7
-      }
-    },
-    {
-      id: 'cargo-terminal',
-      title: 'Грузовой терминал (B2B)',
+      id: 'ramp-service',
+      title: 'Перронное обслуживание: доставка к борту',
       objectType: 'terminal',
-      query: 'погрузка в самолёт',
+      query: 'доставка багажа и контейнеров к борту самолёта',
       params: {
         area: 20000, operations: 380000, staff: 95, salary: 88000, shifts: 2,
         workingDays: 365, electricity: 18, avgWeight: 1200, capex_budget: 80,
@@ -53,13 +47,24 @@
       }
     },
     {
-      id: 'airline-warehouse',
-      title: 'Склад готовой продукции авиакомпании',
+      id: 'catering',
+      title: 'Бортовое питание: производство и комплектация',
       objectType: 'warehouse',
-      query: 'сортировка грузов',
+      query: 'комплектация бортпитания и уборка посуды на производстве',
       params: {
-        area: 20000, operations: 100000, staff: 180, salary: 100000, shifts: 2,
-        workingDays: 365, electricity: 12, avgWeight: 800, capex_budget: 120,
+        area: 6000, operations: 120000, staff: 180, salary: 75000, shifts: 2,
+        workingDays: 365, electricity: 20, avgWeight: 25, capex_budget: 60,
+        payroll_factor: 1.302, payback_horizon: 7
+      }
+    },
+    {
+      id: 'spare-parts',
+      title: 'Склад запасных частей и бортового имущества',
+      objectType: 'warehouse',
+      query: 'хранение и выдача запасных частей и бортового имущества',
+      params: {
+        area: 12000, operations: 60000, staff: 70, salary: 95000, shifts: 1,
+        workingDays: 365, electricity: 10, avgWeight: 45, capex_budget: 40,
         payroll_factor: 1.302, payback_horizon: 7
       }
     }
@@ -67,16 +72,15 @@
 
   var QUERY_EXAMPLES = [
     'перевозка багажа',
-    'погрузка в самолёт',
-    'карусель',
-    'сортировка грузов',
-    'уборка терминала'
+    'погрузка контейнеров ULD в самолёт',
+    'комплектация бортпитания',
+    'уборка салона самолёта',
+    'хранение запасных частей'
   ];
 
   var OBJECT_LABELS = {
-    airport: 'Аэропорт',
-    terminal: 'Терминал',
-    warehouse: 'Склад'
+    terminal: 'Терминал и обработка грузов',
+    warehouse: 'Склад и производство'
   };
 
   /* ---------- Состояние ---------- */
@@ -573,7 +577,7 @@
     }
 
     var wrap = el('div');
-    wrap.appendChild(el('h3', 'effect__title', 'Эффект для аэропорта'));
+    wrap.appendChild(el('h3', 'effect__title', 'Эффект для авиакомпании'));
 
     var grid = el('div', 'effect__grid');
 

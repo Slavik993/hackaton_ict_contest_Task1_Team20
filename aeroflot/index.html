@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Демонстрационный стенд: экспресс-оценка роботизации аэропорта — подбор решений и расчёт экономической целесообразности" />
-  <title>Экспресс-оценка роботизации аэропорта</title>
+  <meta name="description" content="Демонстрационный стенд: экспресс-оценка роботизации операций авиакомпании — подбор решений и расчёт экономической целесообразности" />
+  <title>Экспресс-оценка роботизации операций авиакомпании</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='11' fill='%2300A3E0'/%3E%3Cpath d='M11 31.5 L24 11 L37 31.5' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M11 37 L37 37' stroke='%230C2340' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -21,8 +21,8 @@
           </svg>
         </span>
         <span class="brand__text">
-          <span class="brand__title">Экспресс-оценка роботизации аэропорта</span>
-          <span class="brand__sub">Платформа подбора решений и расчёт экономической целесообразности</span>
+          <span class="brand__title">Экспресс-оценка роботизации авиакомпании</span>
+          <span class="brand__sub">Подбор решений и расчёт экономической целесообразности для операций авиакомпании</span>
         </span>
       </div>
       <span class="brand__badge">Демонстрационный стенд</span>
@@ -34,7 +34,7 @@
     <section class="panel" id="presetsPanel" aria-labelledby="presetsTitle">
       <div class="panel__head">
         <h2 class="panel__title" id="presetsTitle">Сценарий объекта</h2>
-        <p class="panel__hint">Выберите типовой объект — параметры подставятся автоматически</p>
+        <p class="panel__hint">Выберите объект авиакомпании — параметры подставятся автоматически</p>
       </div>
       <div class="presets" id="presetsGrid"></div>
       <dl class="params" id="paramsSummary"></dl>
@@ -51,7 +51,7 @@
         <label class="search__field" for="queryInput">
           <span class="search__label">Задача</span>
           <input class="search__input" id="queryInput" type="search" name="query"
-                 placeholder="Например: перевозка багажа" value="багажная обработка" />
+                 placeholder="Например: сборка контейнеров ULD" value="сборка контейнеров ULD" />
         </label>
         <button class="btn btn--primary" id="searchBtn" type="submit">Подобрать решения</button>
       </form>
@@ -86,7 +86,7 @@
   </main>
 
   <footer class="footer">
-    <p>Демонстрационный стенд платформы подбора роботизированных решений. Расчёты носят предварительный характер и требуют проверки на объекте.</p>
+    <p>Демонстрационный стенд платформы подбора роботизированных решений для операций авиакомпании. Расчёты носят предварительный характер и требуют проверки на объекте.</p>
   </footer>
 
   <script src="app.js" defer></script>
