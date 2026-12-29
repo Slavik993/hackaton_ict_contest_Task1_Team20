@@ -1,6 +1,6 @@
 {
  "version": "robo-fit-2026.12",
- "trained_at": "2026-12-29T12:51:26",
+ "trained_at": "2026-12-29T13:52:17",
  "features": [
   "sem_tuned",
   "tok_sim",
@@ -10,20 +10,20 @@
   "constraints"
  ],
  "weights": {
-  "sem_tuned": 5.820802634305234,
-  "tok_sim": -1.2872056505482614,
-  "fit": 1.6401345269191439,
-  "app_match": 0.9891343355135107,
-  "econ": -0.5786701194092196,
-  "constraints": 0.003565520661833004
+  "sem_tuned": 5.707544096002048,
+  "tok_sim": 0.9567602188137212,
+  "fit": -2.1375162317155496,
+  "app_match": 0.5051125191659902,
+  "econ": 0.8642781808164778,
+  "constraints": -0.014922233798082305
  },
- "intercept": -4.344641362685009,
+ "intercept": -1.1846251938055865,
  "importances": {
-  "sem_tuned": 0.5698071010565613,
-  "tok_sim": 0.0927373138660139,
-  "fit": 0.1327157274754877,
-  "app_match": 0.03466326380215539,
-  "econ": 0.17007659379978174,
+  "sem_tuned": 0.484168577811367,
+  "tok_sim": 0.07516727452288263,
+  "fit": 0.13493832956089344,
+  "app_match": 0.01589284724870637,
+  "econ": 0.2898329708561506,
   "constraints": 0.0
  },
  "baseline_weights": {
@@ -32,7 +32,7 @@
   "text": 0.2,
   "fit": 0.15
  },
- "oof_auc": 0.6837,
+ "oof_auc": 0.7133,
  "note": "линейная модель: score = sigmoid(w·x + b); применяется в server/services/ai-recommender.js",
  "gbm_available": true,
  "gbm_features": [

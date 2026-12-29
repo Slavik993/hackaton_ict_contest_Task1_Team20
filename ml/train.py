@@ -353,8 +353,8 @@ def rank_metrics(rows, score_fn, name):
 
         dcg = sum((2 if (r["func_class"] in expected and r["app_match"]) else (1 if r["func_class"] in expected else 0))
                   / math.log2(i + 2) for i, r in enumerate(scored[:10]))
-        idcg = sum((2 if (r["func_class"] in expected and r["app_match"]) else 1) / math.log2(i + 2)
-                   for i in range(min(10, sum(1 for r in scored if r["func_class"] in expected))))
+        ideal = [(2 if r["app_match"] else 1) for r in scored if r["func_class"] in expected]
+        idcg = sum(g / math.log2(i + 2) for i, g in enumerate(ideal[:10]))
         ndcg.append(dcg / idcg if idcg else 0.0)
 
     return {
