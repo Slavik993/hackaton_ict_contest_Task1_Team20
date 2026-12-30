@@ -126,6 +126,12 @@ function initDb() {
       status TEXT DEFAULT 'active'
     );
 
+    CREATE TABLE IF NOT EXISTS data_meta (
+      key TEXT PRIMARY KEY,
+      value TEXT,
+      updated_at TEXT DEFAULT (datetime('now'))
+    );
+
     CREATE TABLE IF NOT EXISTS recommendation_logs (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER,
@@ -144,7 +150,25 @@ function initDb() {
     CREATE INDEX IF NOT EXISTS idx_solutions_industry ON solutions(industry);
   `);
 
+  migrate(db);
+
   return db;
+}
+
+/**
+ * Дополнение схемы для баз, созданных до появления новых полей.
+ * CREATE TABLE IF NOT EXISTS не меняет существующие таблицы.
+ */
+function migrate(db) {
+  const columns = (table) => db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+  const addColumn = (table, name, declaration) => {
+    if (!columns(table).includes(name)) {
+      db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${declaration}`);
+    }
+  };
+  addColumn('catalog_sources', 'description', 'TEXT');
+  addColumn('catalog_sources', 'access_type', 'TEXT');
+  addColumn('catalog_sources', 'records', 'INTEGER');
 }
 
 function getDb() {

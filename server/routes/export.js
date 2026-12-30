@@ -6,12 +6,31 @@ const PDFDocument = require('pdfkit');
 const ExcelJS = require('exceljs');
 const router = express.Router();
 const { setAttachmentHeaders, datedFilename } = require('../utils/http-headers');
+const { getCatalogMeta } = require('../services/catalog-meta');
+const { applyFont } = require('../utils/pdf-font');
+
+/** Сведения о базе данных для выгрузки: дата обновления и периодичность. */
+function dataStamp() {
+  try {
+    const meta = getCatalogMeta(getDb());
+    return {
+      updatedAt: meta.updatedAtRu,
+      frequency: meta.frequency,
+      nextUpdate: meta.nextUpdateRu,
+      sources: meta.sources,
+      counts: meta.counts,
+    };
+  } catch (e) {
+    return { updatedAt: '—', frequency: '—', nextUpdate: '—', sources: [], counts: {} };
+  }
+}
 
 router.post('/pdf', (req, res) => {
   const { params, solution } = req.body;
   try {
     const result = calcAll(params, solution);
     const doc = new PDFDocument({ size: 'A4', margin: 40 });
+    const F = applyFont(doc);
     const indName = (params.industryName || 'Отрасль');
     const objTypeName = (params.objectTypeName || 'Объект');
 
@@ -19,20 +38,23 @@ router.post('/pdf', (req, res) => {
     setAttachmentHeaders(res, datedFilename('robotics_calc', 'pdf'), 'расчёт_роботизации_' + new Date().toISOString().slice(0, 10) + '.pdf');
 
     doc.pipe(res);
-    doc.fontSize(20).font('Helvetica-Bold').fillColor('#1e293b');
+    doc.fontSize(20).font(F.bold).fillColor('#1e293b');
     doc.text('Результаты расчёта роботизации', { align: 'center' });
     doc.moveDown();
-    doc.fontSize(11).font('Helvetica').fillColor('#64748b');
+    doc.fontSize(11).font(F.regular).fillColor('#64748b');
     doc.text(`Отрасль: ${indName}  |  Объект: ${objTypeName}`, { align: 'center' });
     doc.text(`Дата расчёта: ${new Date().toLocaleString('ru-RU')}`, { align: 'center' });
+    const stamp = dataStamp();
+    doc.text(`База данных каталога обновлена: ${stamp.updatedAt} · периодичность обновления — ${stamp.frequency} · следующее обновление: ${stamp.nextUpdate}`, { align: 'center' });
+    doc.text(`Решений в каталоге: ${stamp.counts.solutions || 0} (из них подтверждено по каталогу: ${stamp.counts.verified || 0})`, { align: 'center' });
     doc.moveDown();
     doc.text('Данный результат является предварительной оценкой и требует верификации.', { align: 'center', fontSize: 9, fillColor: '#ef4444' });
     doc.moveDown(2);
 
-    doc.fontSize(14).font('Helvetica-Bold').fillColor('#0f172a');
+    doc.fontSize(14).font(F.bold).fillColor('#0f172a');
     doc.text('1. Параметры объекта');
     doc.moveDown();
-    doc.fontSize(10).font('Helvetica').fillColor('#334155');
+    doc.fontSize(10).font(F.regular).fillColor('#334155');
     if (params) {
       Object.keys(params).forEach((k) => {
         if (['token','password','password_hash','secret'].includes(k.toLowerCase())) return;
@@ -41,7 +63,7 @@ router.post('/pdf', (req, res) => {
     }
     doc.moveDown(2);
 
-    doc.fontSize(14).font('Helvetica-Bold').fillColor('#0f172a');
+    doc.fontSize(14).font(F.bold).fillColor('#0f172a');
     doc.text('2. Экономические показатели');
     doc.moveDown();
 
@@ -61,8 +83,8 @@ router.post('/pdf', (req, res) => {
     const xStart = 60;
     let yPos = doc.y;
     rows.forEach((row, idx) => {
-      if (idx === 0) doc.font('Helvetica-Bold').fillColor('#475569');
-      else doc.font('Helvetica').fillColor('#0f172a');
+      if (idx === 0) doc.font(F.bold).fillColor('#475569');
+      else doc.font(F.regular).fillColor('#0f172a');
       doc.text(row[0], xStart, yPos);
       doc.text(row[1], xStart + 200, yPos);
       yPos += 20;
@@ -202,6 +224,35 @@ router.post('/excel', async (req, res) => {
         wsParams.addRow([k, params[k]]);
       });
     }
+
+    // Приложение: сведения об источниках и дате обновления базы данных
+    const stamp = dataStamp();
+    const wsSrc = wb.addWorksheet('Источники данных');
+    wsSrc.columns = [
+      { header: 'Параметр', width: 42 },
+      { header: 'Значение', width: 70 },
+    ];
+    wsSrc.addRow(['Дата обновления базы данных', stamp.updatedAt]);
+    wsSrc.addRow(['Периодичность обновления', stamp.frequency]);
+    wsSrc.addRow(['Следующее обновление', stamp.nextUpdate]);
+    wsSrc.addRow(['Решений в каталоге', stamp.counts.solutions || 0]);
+    wsSrc.addRow(['Подтверждено по каталогу', stamp.counts.verified || 0]);
+    wsSrc.addRow([]);
+    wsSrc.addRow(['Источник', 'Описание и способ доступа']);
+    stamp.sources.forEach((source) => {
+      wsSrc.addRow([
+        source.name,
+        `${source.description || ''} Доступ: ${source.accessType || '—'}. Обновлено: ${source.lastUpdated || '—'}.`,
+      ]);
+    });
+    wsSrc.addRow([]);
+    wsSrc.addRow([
+      'Примечание',
+      'Каталог — курируемая компиляция из открытых источников. Числовые характеристики '
+      + 'носят оценочный характер и извлекаются из открытых описаний — перед коммерческим '
+      + 'использованием требуют верификации у вендоров. Флаг verified отмечает записи, '
+      + 'подтверждённые по каталогу, а не независимую проверку.',
+    ]);
 
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     setAttachmentHeaders(res, datedFilename('robotics_calc', 'xlsx'), 'расчёт_роботизации_' + new Date().toISOString().slice(0, 10) + '.xlsx');

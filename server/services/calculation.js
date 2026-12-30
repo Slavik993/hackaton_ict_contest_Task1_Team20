@@ -602,15 +602,17 @@ function sensitivityAnalysis(params, solution, baseMetric) {
   const paramKeys = ['capexPerUnit', 'operations', 'salary'];
   const variations = [-20, -10, 0, 10, 20];
   const results = {};
+  // Решение может прийти без блока метрик (например, из внешней выгрузки)
+  const baseMetrics = (solution && solution.metrics) ? solution.metrics : {};
 
   paramKeys.forEach(key => {
     results[key] = variations.map(v => {
       const modifiedParams = { ...params };
-      const modifiedSolution = { ...solution, metrics: { ...solution.metrics } };
+      const modifiedSolution = { ...solution, metrics: { ...baseMetrics } };
 
       const factor = 1 + v / 100;
       if (key === 'capexPerUnit') {
-        modifiedSolution.metrics.capexPerUnit = (solution.metrics.capexPerUnit || 0) * factor;
+        modifiedSolution.metrics.capexPerUnit = (baseMetrics.capexPerUnit || 0) * factor;
       } else if (key === 'operations') {
         modifiedParams.operations = (params.operations || 0) * factor;
       } else if (key === 'salary') {

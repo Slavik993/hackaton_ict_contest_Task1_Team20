@@ -704,6 +704,28 @@
     });
   }
 
+  /* ---------- Сведения о базе данных ---------- */
+
+  function loadDataMeta() {
+    var node = document.getElementById('dataMeta');
+    if (!node) return;
+    fetch('/api/catalog/meta')
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (meta) {
+        node.textContent = 'База данных каталога обновлена ' + meta.updatedAtRu
+          + ' · периодичность обновления — ' + meta.frequency
+          + ' · следующее обновление — ' + meta.nextUpdateRu
+          + ' · решений в каталоге: ' + meta.counts.solutions
+          + ' · ' + meta.sources.length + ' источника данных';
+      })
+      .catch(function () {
+        node.textContent = 'Сведения о базе данных временно недоступны.';
+      });
+  }
+
   /* ---------- Инициализация ---------- */
 
   function init() {
@@ -734,6 +756,7 @@
     });
 
     loadRecommendations();
+    loadDataMeta();
   }
 
   if (document.readyState === 'loading') {

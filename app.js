@@ -3734,8 +3734,32 @@ function setupWelcomeScreen() {
   });
 }
 
+/**
+ * Сведения о базе данных каталога: дата обновления и периодичность.
+ * Показывается в подвале платформы и попадает в выгрузку PDF/Excel.
+ */
+function loadDataMeta() {
+  var node = document.getElementById('dataMeta');
+  if (!node) return;
+  fetch('/api/catalog/meta')
+    .then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    })
+    .then(function (meta) {
+      node.textContent = 'База данных каталога обновлена ' + meta.updatedAtRu
+        + ' · периодичность обновления — ' + meta.frequency
+        + ' · следующее обновление — ' + meta.nextUpdateRu
+        + ' · решений в каталоге: ' + meta.counts.solutions;
+    })
+    .catch(function () {
+      node.textContent = 'Сведения о базе данных временно недоступны.';
+    });
+}
+
 function init() {
   loadState();
+  loadDataMeta();
   // Welcome может быть ещё не отрендерен, если скрипт выполняется до DOMContentLoaded.
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', setupWelcomeScreen);

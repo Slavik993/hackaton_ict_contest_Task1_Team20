@@ -3,6 +3,7 @@ const fs = require('fs');
 const bcrypt = require('bcryptjs');
 const { getDb } = require('../db');
 const { parseCatalogCsv, parseDatasets } = require('./catalog-parser');
+const { ensureMeta } = require('./catalog-meta');
 const xlsx = require('xlsx');
 
 const CATALOG_CSV = path.join(__dirname, '..', '..', 'catalog_export_v4.csv');
@@ -228,6 +229,10 @@ async function seed() {
     );
     console.log('Created demo user: demo@robplatform.local / demo123');
   }
+
+  // Справочник источников и параметры обновления базы (дата, периодичность)
+  ensureMeta(db);
+  console.log('Catalog sources and data metadata registered');
 
   db.exec('COMMIT');
   console.log('Seed completed successfully!');

@@ -1,10 +1,11 @@
-﻿const express = require('express');
+const express = require('express');
 const { calcAll, calcScenario, calcBaseScenario, calcRaasScenario, calcLoanScenario, classifyPayback, defaults: calcDefaults } = require('../services/calculation');
 const { getDb } = require('../db');
 const { JWT_SECRET } = require('../../config');
 const { setAttachmentHeaders, datedFilename } = require('../utils/http-headers');
 const jwt = require('jsonwebtoken');
 const PDFDocument = require('pdfkit');
+const { applyFont } = require('../utils/pdf-font');
 const ExcelJS = require('exceljs');
 const router = express.Router();
 
@@ -159,6 +160,7 @@ router.post('/export/pdf', (req, res) => {
   try {
     const result = calcAll(params, solution);
     const doc = new PDFDocument({ size: 'A4', margin: 40 });
+    const F = applyFont(doc);
     const indName = (params.industryName || 'Отрасль');
     const objTypeName = (params.objectTypeName || 'Объект');
 
@@ -168,20 +170,20 @@ router.post('/export/pdf', (req, res) => {
 
     doc.pipe(res);
 
-    doc.fontSize(20).font('Helvetica-Bold').fillColor('#1e293b');
+    doc.fontSize(20).font(F.bold).fillColor('#1e293b');
     doc.text('Rezultaty raschyota robotizatsii (Robotic calculation report)', { align: 'center' });
     doc.moveDown();
-    doc.fontSize(11).font('Helvetica').fillColor('#64748b');
+    doc.fontSize(11).font(F.regular).fillColor('#64748b');
     doc.text('Industry / Otrasl: ' + toAscii(indName) + '  |  Object / Obekt: ' + toAscii(objTypeName), { align: 'center' });
     doc.text('Calculation date: ' + new Date().toLocaleString('ru-RU'), { align: 'center' });
     doc.moveDown();
     doc.text('Preliminary estimate - requires verification at site survey.', { align: 'center', fontSize: 9, fillColor: '#ef4444' });
     doc.moveDown(2);
 
-    doc.fontSize(14).font('Helvetica-Bold').fillColor('#0f172a');
+    doc.fontSize(14).font(F.bold).fillColor('#0f172a');
     doc.text('1. Object parameters');
     doc.moveDown();
-    doc.fontSize(10).font('Helvetica').fillColor('#334155');
+    doc.fontSize(10).font(F.regular).fillColor('#334155');
     if (params) {
       Object.keys(params).forEach((k) => {
         if (['token','password','password_hash','secret'].includes(k.toLowerCase())) return;
@@ -190,7 +192,7 @@ router.post('/export/pdf', (req, res) => {
     }
     doc.moveDown(2);
 
-    doc.fontSize(14).font('Helvetica-Bold').fillColor('#0f172a');
+    doc.fontSize(14).font(F.bold).fillColor('#0f172a');
     doc.text('2. Scenarios comparison');
     doc.moveDown();
 
@@ -207,13 +209,13 @@ router.post('/export/pdf', (req, res) => {
     let yPos = doc.y;
 
     headers.forEach((h, i) => {
-      doc.font('Helvetica-Bold').fillColor('#475569');
+      doc.font(F.bold).fillColor('#475569');
       doc.text(h, xStart + colWidths.slice(0, i).reduce((a, b) => a + b, 0), yPos, { width: colWidths[i], align: 'right' });
     });
     yPos += 18;
 
     scenarios.forEach((row, idx) => {
-      doc.font('Helvetica').fillColor(idx === 0 ? '#94a3b8' : '#0f172a');
+      doc.font(F.regular).fillColor(idx === 0 ? '#94a3b8' : '#0f172a');
       row.forEach((cell, i) => {
         doc.text(String(cell), xStart + colWidths.slice(0, i).reduce((a, b) => a + b, 0), yPos, { width: colWidths[i], align: 'right' });
       });
@@ -223,10 +225,10 @@ router.post('/export/pdf', (req, res) => {
 
     doc.moveDown(2);
     // Сводка по ключевым метрикам (NPV/IRR/DPP) на отдельной полосе
-    doc.fontSize(14).font('Helvetica-Bold').fillColor('#0f172a');
+    doc.fontSize(14).font(F.bold).fillColor('#0f172a');
     doc.text('2a. Key financial metrics (Purchase scenario)');
     doc.moveDown();
-    doc.fontSize(11).font('Helvetica').fillColor('#0f172a');
+    doc.fontSize(11).font(F.regular).fillColor('#0f172a');
     const pur = result.purchaseScenario;
     const sLabels = [
       ['IRR (Internal Rate of Return):', pur && pur.irr ? (pur.irr * 100).toFixed(2) + '%' : 'n/a'],
@@ -250,10 +252,10 @@ router.post('/export/pdf', (req, res) => {
     }
     doc.moveDown(2);
 
-    doc.fontSize(14).font('Helvetica-Bold').fillColor('#0f172a');
+    doc.fontSize(14).font(F.bold).fillColor('#0f172a');
     doc.text('3. CAPEX breakdown (Purchase scenario)');
     doc.moveDown();
-    doc.fontSize(10).font('Helvetica').fillColor('#334155');
+    doc.fontSize(10).font(F.regular).fillColor('#334155');
     const capexRows = [
       ['Equipment', Math.round(result.purchaseScenario.equipmentCost)],
       ['Infrastructure', Math.round(result.purchaseScenario.infrastructureCost)],
@@ -275,12 +277,12 @@ router.post('/export/pdf', (req, res) => {
     yPos += 16;
     const depHeaders = ['Year', 'Depreciation', 'Accumulated', 'Book value'];
     depHeaders.forEach((h, i) => {
-      doc.font('Helvetica-Bold').fillColor('#475569');
+      doc.font(F.bold).fillColor('#475569');
       doc.text(h, xStart + i * 100, yPos, { width: 100, align: 'right' });
     });
     yPos += 16;
     result.purchaseScenario.depreciationSchedule.forEach((d) => {
-      doc.font('Helvetica').fillColor('#0f172a');
+      doc.font(F.regular).fillColor('#0f172a');
       doc.text(String(d.year), xStart, yPos, { width: 100, align: 'right' });
       doc.text(Math.round(d.depreciation).toLocaleString('en-US') + ' RUB', xStart + 100, yPos, { width: 100, align: 'right' });
       doc.text(Math.round(d.accumulatedDepreciation).toLocaleString('en-US') + ' RUB', xStart + 200, yPos, { width: 100, align: 'right' });

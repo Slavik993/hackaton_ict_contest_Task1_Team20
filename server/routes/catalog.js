@@ -1,7 +1,17 @@
 const express = require('express');
 const { getDb } = require('../db');
+const { getCatalogMeta } = require('../services/catalog-meta');
 
 const router = express.Router();
+
+// Сведения о базе: источники, дата обновления, периодичность обновления
+router.get('/meta', (req, res) => {
+  try {
+    res.json(getCatalogMeta(getDb()));
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
 
 router.get('/', (req, res) => {
   const db = getDb();
